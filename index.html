@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D Game Maker Studio</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --text: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: var(--accent);
+        }
+
+        main {
+            flex: 1;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* Кнопки */
+        button, .btn {
+            background-color: var(--accent);
+            color: var(--bg-color);
+            border: none;
+            padding: 0.6rem 1.2rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        button:hover, .btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button.secondary {
+            background-color: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        button.secondary:hover {
+            background-color: var(--border);
+        }
+
+        /* Лента игр */
+        .feed-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .game-card h3 {
+            font-size: 1.2rem;
+        }
+
+        .game-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Редактор */
+        .editor-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        input[type="text"] {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 0.7rem;
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .editor-grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media(max-width: 768px) {
+            .editor-grid-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Пиксель-арт холст */
+        .pixel-canvas-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            background: var(--card-bg);
+            padding: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        #pixelCanvas {
+            border: 2px solid var(--border);
+            cursor: crosshair;
+            image-rendering: pixelated;
+            width: 192px;
+            height: 192px;
+            background: #fff;
+        }
+
+        .palette {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .color-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .color-btn.active {
+            border-color: #fff;
+            transform: scale(1.1);
+        }
+
+        /* Код */
+        textarea.code-area {
+            background: #090d16;
+            color: #38bdf8;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.9rem;
+            resize: vertical;
+            height: 200px;
+            line-height: 1.4;
+        }
+
+        /* Плеер */
+        .player-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        #gameCanvas {
+            background: #000;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            max-width: 100%;
+        }
+
+        .controls-hint {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 id="logoBtn" style="cursor: pointer;">🕹️ 2D Game Studio</h1>
+        <button onclick="app.showView('editor')">+ Создать игру</button>
+    </header>
+
+    <main>
+        <!-- ЛЕНТА ИГР -->
+        <div id="view-feed" class="view active">
+            <div class="feed-header">
+                <h2>Лента игр сообщества</h2>
+            </div>
+            <div id="gamesList" class="games-grid">
+                <!-- Карточки игр появятся здесь -->
+            </div>
+        </div>
+
+        <!-- РЕДАКТОР -->
+        <div id="view-editor" class="view">
+            <div class="editor-container">
+                <h2>Конструктор игры</h2>
+                
+                <div class="form-group">
+                    <label>Название игры</label>
+                    <input type="text" id="gameTitleInput" placeholder="Например: Космический побег">
+                </div>
+
+                <div class="editor-grid-layout">
+                    <!-- Редактор персонажа -->
+                    <div class="pixel-canvas-wrapper">
+                        <label>Нарисуйте персонажа (16x16)</label>
+                        <canvas id="pixelCanvas" width="16" height="16"></canvas>
+                        <div class="palette" id="colorPalette"></div>
+                        <button class="secondary" onclick="app.clearPixelCanvas()">Очистить холст</button>
+                    </div>
+
+                    <!-- Редактор кода -->
+                    <div class="form-group">
+                        <label>Логика игры (JavaScript API)</label>
+                        <textarea class="code-area" id="gameCodeInput">// Управление персонажем
+// player.x, player.y - координаты
+// keys - объект нажатых клавиш (ArrowLeft, ArrowRight, ArrowUp, ArrowDown)
+
+if (keys['ArrowLeft'] || keys['KeyA']) player.x -= player.speed;
+if (keys['ArrowRight'] || keys['KeyD']) player.x += player.speed;
+if (keys['ArrowUp'] || keys['KeyW']) player.y -= player.speed;
+if (keys['ArrowDown'] || keys['KeyS']) player.y += player.speed;
+
+// Ограничение по границам экрана
+if (player.x < 0) player.x = 0;
+if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+if (player.y < 0) player.y = 0;
+if (player.y > canvas.height - player.height) player.y = canvas.height - player.height;
+</textarea>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem;">
+                    <button onclick="app.saveGame()">Опубликовать игру</button>
+                    <button class="secondary" onclick="app.showView('feed')">Отмена</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ПЛЕЕР -->
+        <div id="view-player" class="view">
+            <div class="player-container">
+                <h2 id="playerGameTitle">Название игры</h2>
+                <canvas id="gameCanvas" width="600" height="400"></canvas>
+                <div class="controls-hint">Используйте стрелки на клавиатуре или клавиши WASD для управления</div>
+                <button class="secondary" onclick="app.stopGame(); app.showView('feed')">← Назад в ленту</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        class GameStudio {
+            constructor() {
+                this.games = JSON.parse(localStorage.getItem('saved_games') || '[]');
+                this.currentView = 'feed';
+                
+                // Настройки пиксель-арта
+                this.pixelSize = 16;
+                this.canvasSize = 16;
+                this.pixelData = Array(this.canvasSize * this.canvasSize).fill('#00000000');
+                this.currentColor = '#38bdf8';
+                this.isDrawing = false;
+
+                // Цвета для палитры
+                this.colors = ['#38bdf8', '#22c55e', '#ef4444', '#eab308', '#a855f7', '#ffffff', '#000000'];
+
+                // Данные запущенной игры
+                this.activeGameInterval = null;
+
+                this.initListeners();
+                this.initPixelEditor();
+                this.renderFeed();
+
+                document.getElementById('logoBtn').addEventListener('click', () => this.showView('feed'));
+            }
+
+            showView(viewId) {
+                this.stopGame();
+                document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+                document.getElementById(`view-${viewId}`).classList.add('active');
+                this.currentView = viewId;
+                if (viewId === 'feed') {
+                    this.renderFeed();
+                }
+            }
+
+            /* --- ПИКСЕЛЬНЫЙ РЕДАКТОР --- */
+            initPixelEditor() {
+                const paletteEl = document.getElementById('colorPalette');
+                this.colors.forEach((color, index) => {
+                    const btn = document.createElement('div');
+                    btn.className = `color-btn ${index === 0 ? 'active' : ''}`;
+                    btn.style.backgroundColor = color;
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.currentColor = color;
+                    });
+                    paletteEl.appendChild(btn);
+                });
+
+                const canvas = document.getElementById('pixelCanvas');
+                const ctx = canvas.getContext('2d');
+
+                const drawGrid = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    for (let y = 0; y < this.canvasSize; y++) {
+                        for (let x = 0; x < this.canvasSize; x++) {
+                            const index = y * this.canvasSize + x;
+                            ctx.fillStyle = this.pixelData[index];
+                            if (this.pixelData[index] !== '#00000000') {
+                                ctx.fillRect(x, y, 1, 1);
+                            }
+                        }
+                    }
+                };
+
+                const handleDraw = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    const scale = canvas.width / rect.width;
+                    const x = Math.floor((e.clientX - rect.left) * scale);
+                    const y = Math.floor((e.clientY - rect.top) * scale);
+                    
+                    if (x >= 0 && x < this.canvasSize && y >= 0 && y < this.canvasSize) {
+                        const index = y * this.canvasSize + x;
+                        this.pixelData[index] = this.currentColor;
+                        drawGrid();
+                    }
+                };
+
+                canvas.addEventListener('mousedown', (e) => { this.isDrawing = true; handleDraw(e); });
+                window.addEventListener('mouseup', () => { this.isDrawing = false; });
+                canvas.addEventListener('mousemove', (e) => { if (this.isDrawing) handleDraw(e); });
+                
+                // Поддержка тач-скринов на мобильных
+                canvas.addEventListener('touchstart', (e) => { this.isDrawing = true; handleDraw(e.touches[0]); e.preventDefault(); });
+                window.addEventListener('touchend', () => { this.isDrawing = false; });
+                canvas.addEventListener('touchmove', (e) => { if (this.isDrawing) handleDraw(e.touches[0]); e.preventDefault(); });
+
+                drawGrid();
+            }
+
+            clearPixelCanvas() {
+                this.pixelData = Array(this.canvasSize * this.canvasSize).fill('#00000000');
+                const canvas = document.getElementById('pixelCanvas');
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+
+            /* --- СОХРАНЕНИЕ И ЛЕНТА --- */
+            saveGame() {
+                const title = document.getElementById('gameTitleInput').value.trim() || 'Безымянная игра';
+                const code = document.getElementById('gameCodeInput').value;
+                
+                const newGame = {
+                    id: Date.now(),
+                    title,
+                    code,
+                    sprite: [...this.pixelData]
+                };
+
+                this.games.unshift(newGame);
+                localStorage.setItem('saved_games', JSON.stringify(this.games));
+                
+                // Сброс полей
+                document.getElementById('gameTitleInput').value = '';
+                this.clearPixelCanvas();
+                
+                this.showView('feed');
+            }
+
+            renderFeed() {
+                const listEl = document.getElementById('gamesList');
+                if (this.games.length === 0) {
+                    listEl.innerHTML = `<p style="color: var(--text-secondary);">Пока нет опубликованных игр. Создайте первую!</p>`;
+                    return;
+                }
+
+                listEl.innerHTML = this.games.map(game => `
+                    <div class="game-card">
+                        <h3>${this.escapeHTML(game.title)}</h3>
+                        <p>Интерактивный симулятор / 2D игра</p>
+                        <button onclick="app.playGame(${game.id})">▶ Запустить игру</button>
+                    </div>
+                `).join('');
+            }
+
+            /* --- ИГРОВОЙ ПЛЕЕР --- */
+            playGame(id) {
+                const game = this.games.find(g => g.id === id);
+                if (!game) return;
+
+                document.getElementById('playerGameTitle').innerText = game.title;
+                this.showView('player');
+
+                const canvas = document.getElementById('gameCanvas');
+                const ctx = canvas.getContext('2d');
+
+                // Создаем временный невидимый холст для спрайта игрока
+                const spriteCanvas = document.createElement('canvas');
+                spriteCanvas.width = 16;
+                spriteCanvas.height = 16;
+                const sCtx = spriteCanvas.getContext('2d');
+                
+                for (let y = 0; y < 16; y++) {
+                    for (let x = 0; x < 16; x++) {
+                        const color = game.sprite[y * 16 + x];
+                        if (color && color !== '#00000000') {
+                            sCtx.fillStyle = color;
+                            sCtx.fillRect(x, y, 1, 1);
+                        }
+                    }
+                }
+
+                // Состояние игрока
+                const player = {
+                    x: canvas.width / 2 - 24,
+                    y: canvas.height / 2 - 24,
+                    width: 48,
+                    height: 48,
+                    speed: 4
+                };
+
+                const keys = {};
+                window.onkeydown = (e) => { keys[e.code] = true; };
+                window.onkeyup = (e) => { keys[e.code] = false; };
+
+                // Компиляция пользовательского кода в функцию
+                let userUpdateFunction = () => {};
+                try {
+                    userUpdateFunction = new Function('player', 'keys', 'canvas', 'ctx', game.code);
+                } catch (err) {
+                    alert('Ошибка в коде игры: ' + err.message);
+                }
+
+                // Главный игровой цикл
+                this.activeGameInterval = setInterval(() => {
+                    // Выполнение пользовательского кода логики
+                    try {
+                        userUpdateFunction(player, keys, canvas, ctx);
+                    } catch (err) {
+                        // Подавляем частые ошибки в консоли во время работы кадра
+                    }
+
+                    // Отрисовка
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Рисуем спрайт игрока с увеличением (pixel art upscale)
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.drawImage(spriteCanvas, player.x, player.y, player.width, player.height);
+
+                }, 1000 / 60);
+            }
+
+            stopGame() {
+                if (this.activeGameInterval) {
+                    clearInterval(this.activeGameInterval);
+                    this.activeGameInterval = null;
+                }
+                window.onkeydown = null;
+                window.onkeyup = null;
+            }
+
+            escapeHTML(str) {
+                return str.replace(/[&<>'"]/g, 
+                    tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+                );
+            }
+
+            initListeners() {
+                // Дополнительные глобальные инициализации при необходимости
+            }
+        }
+
+        const app = new GameStudio();
+    </script>
+</body>
+  </html>
+  
